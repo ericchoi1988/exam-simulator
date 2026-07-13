@@ -251,23 +251,137 @@ let state = {}; // key: globalId -> {chosen, submitted, correct}
 const flagged = new Set(); // globalIds flagged for review
 let reviewMode = false;     // when true, only show flagged questions
 
-// Load initial state from localStorage on startup
+// ---- RFC-compliant Cookie Getters/Setters ----
+function setCookie(name, value, days) {
+  let expires = "";
+  if (days) {
+    const date = new Date();
+    date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+    expires = "; expires=" + date.toUTCString();
+  }
+  document.cookie = name + "=" + encodeURIComponent(value || "") + expires + "; path=/; SameSite=Strict";
+}
+
+function getCookie(name) {
+  const nameEQ = name + "=";
+  const ca = document.cookie.split(';');
+  for(let i=0; i < ca.length; i++) {
+    let c = ca[i].trim();
+    if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
+  }
+  return null;
+}
+
+function eraseCookie(name) {
+  document.cookie = name + '=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT; SameSite=Strict';
+}
+
+// ---- Compact State Serialization to strictly respect cookie limits (4KB) ----
+function compressState(stateObj) {
+  const parts = [];
+  for (const id in stateObj) {
+    const s = stateObj[id];
+    if (s && s.chosen) {
+      // Compact status code: chosen letter + status ('t' for correct, 'f' for wrong, 'n' for unsubmitted)
+      const status = s.submitted ? (s.correct ? 't' : 'f') : 'n';
+      parts.push(id + ':' + s.chosen + status);
+    }
+  }
+  return parts.join(',');
+}
+
+function decompressState(str) {
+  const stateObj = {};
+  if (!str) return stateObj;
+  const parts = str.split(',');
+  parts.forEach(part => {
+    const sub = part.split(':');
+    if (sub.length === 2) {
+      const id = sub[0];
+      const val = sub[1];
+      if (val.length === 2) {
+        const chosen = val[0];
+        const status = val[1];
+        stateObj[id] = {
+          chosen: chosen,
+          submitted: status !== 'n',
+          correct: status === 't'
+        };
+      }
+    }
+  });
+  return stateObj;
+}
+
+function compressMockState() {
+  if (!mockActive && !mockFinished) return "";
+  const ansParts = [];
+  for (const id in mockAns) {
+    if (mockAns[id]) {
+      ansParts.push(id + ':' + mockAns[id]);
+    }
+  }
+  const listIds = mockList.map(q => q.id).join(',');
+  const obj = {
+    ma: mockActive ? 1 : 0,
+    mf: mockFinished ? 1 : 0,
+    mr: mockReview ? 1 : 0,
+    md: mockDeadline,
+    mi: mockIdx,
+    ans: ansParts.join(','),
+    ids: listIds
+  };
+  return JSON.stringify(obj);
+}
+
+function decompressMockState(str, allQuestions) {
+  if (!str) return null;
+  try {
+    const obj = JSON.parse(str);
+    const mockAnsObj = {};
+    if (obj.ans) {
+      obj.ans.split(',').forEach(part => {
+        const sub = part.split(':');
+        if (sub.length === 2) mockAnsObj[sub[0]] = sub[1];
+      });
+    }
+    let restoredList = [];
+    if (obj.ids && allQuestions.length) {
+      const idMap = {};
+      allQuestions.forEach(q => idMap[q.id] = q);
+      restoredList = obj.ids.split(',').map(id => idMap[id]).filter(Boolean);
+    }
+    return {
+      mockActive: obj.ma === 1,
+      mockFinished: obj.mf === 1,
+      mockReview: obj.mr === 1,
+      mockDeadline: obj.md || 0,
+      mockIdx: obj.mi || 0,
+      mockAns: mockAnsObj,
+      mockList: restoredList
+    };
+  } catch (e) {
+    console.error("Failed to decompress mock state:", e);
+    return null;
+  }
+}
+
+// Load initial practice state on startup from cookies
 try {
-  const savedState = localStorage.getItem('cism_practice_state');
+  const savedState = getCookie('cism_practice_state');
   if (savedState) {
-    state = JSON.parse(savedState);
+    state = decompressState(savedState);
   }
-  const savedFlagged = localStorage.getItem('cism_flagged');
+  const savedFlagged = getCookie('cism_flagged');
   if (savedFlagged) {
-    const arr = JSON.parse(savedFlagged);
-    arr.forEach(id => flagged.add(id));
+    savedFlagged.split(',').filter(Boolean).forEach(id => flagged.add(id));
   }
-  const savedReviewMode = localStorage.getItem('cism_review_mode');
+  const savedReviewMode = getCookie('cism_review_mode');
   if (savedReviewMode) {
     reviewMode = JSON.parse(savedReviewMode);
   }
 } catch(e) {
-  console.error("Error reading initial state from localStorage:", e);
+  console.error("Error reading initial state from cookies:", e);
 }
 
 // ---- Mock exam blueprint (CISM outline weighting) ----
@@ -302,47 +416,36 @@ let mockReview=false;       // true after finish when reviewing answers
 
 function saveState(){
   try {
-    localStorage.setItem('cism_practice_state', JSON.stringify(state));
-    localStorage.setItem('cism_flagged', JSON.stringify(Array.from(flagged)));
-    localStorage.setItem('cism_practice_idx', idx);
-    localStorage.setItem('cism_review_mode', JSON.stringify(reviewMode));
+    setCookie('cism_practice_state', compressState(state), 30);
+    setCookie('cism_flagged', Array.from(flagged).join(','), 30);
+    setCookie('cism_practice_idx', idx, 30);
+    setCookie('cism_review_mode', JSON.stringify(reviewMode), 30);
     if (document.getElementById('domainSel')) {
-      localStorage.setItem('cism_domain_filter', document.getElementById('domainSel').value);
+      setCookie('cism_domain_filter', document.getElementById('domainSel').value, 30);
     }
     if (document.getElementById('shuffleChk')) {
-      localStorage.setItem('cism_shuffle_chk', JSON.stringify(document.getElementById('shuffleChk').checked));
+      setCookie('cism_shuffle_chk', JSON.stringify(document.getElementById('shuffleChk').checked), 30);
     }
     if (mode === 'mock') {
       saveMockState();
     }
   } catch(e) {
-    console.error("Error writing state to localStorage:", e);
+    console.error("Error writing state to cookies:", e);
   }
 }
 
 function saveMockState(){
   try {
-    const mockState = {
-      mode: mode,
-      mockActive: mockActive,
-      mockFinished: mockFinished,
-      mockAns: mockAns,
-      mockDeadline: mockDeadline,
-      mockResult: mockResult,
-      mockList: mockList,
-      mockIdx: mockIdx,
-      mockReview: mockReview
-    };
-    localStorage.setItem('cism_mock_state', JSON.stringify(mockState));
-    localStorage.setItem('cism_flagged', JSON.stringify(Array.from(flagged)));
+    setCookie('cism_mock_state', compressMockState(), 30);
+    setCookie('cism_flagged', Array.from(flagged).join(','), 30);
   } catch(e) {
-    console.error("Error writing mock state to localStorage:", e);
+    console.error("Error writing mock state to cookies:", e);
   }
 }
 
 function clearMockState() {
   try {
-    localStorage.removeItem('cism_mock_state');
+    eraseCookie('cism_mock_state');
   } catch(e) {
     console.error("Error clearing mock state:", e);
   }
@@ -418,7 +521,6 @@ function toggleFlag(){
     return;
   }
   saveState();
-  // if removing the last flagged item while in review mode, refresh the list
   if(reviewMode){ applyFilter(); } else { renderReviewBtn(); renderFlagBtn(); }
 }
 
@@ -824,7 +926,7 @@ function setMode(m){
     clearMockState();
   }
   mode=m;
-  try { localStorage.setItem('cism_mode', m); } catch(e){}
+  try { setCookie('cism_mode', m, 30); } catch(e){}
   document.getElementById('tabPractice').classList.toggle('on', m==='practice');
   document.getElementById('tabMock').classList.toggle('on', m==='mock');
   if(m==='practice'){
@@ -852,4 +954,174 @@ function setMode(m){
     document.getElementById('exportBtn').classList.add('hidden');
     document.getElementById('domainSel').classList.add('hidden');
     document.getElementById('shuffleWrap').classList.add('hidden');
-    document.getEle
+    document.getElementById('scoreStat').classList.add('hidden');
+    document.getElementById('resetBtn').classList.add('hidden');
+    if(mockFinished){ mockReview=false; renderResults(); }
+    else { buildBlueprint(); showView('start'); }
+  }
+}
+
+// events
+document.getElementById('submitBtn').onclick=submit;
+document.getElementById('nextBtn').onclick=next;
+document.getElementById('prevBtn').onclick=prev;
+document.getElementById('jumpBtn').onclick=jump;
+document.getElementById('jumpInput').addEventListener('keydown',e=>{if(e.key==='Enter')jump();});
+document.getElementById('domainSel').onchange=applyFilter;
+document.getElementById('shuffleChk').onchange=applyFilter;
+document.getElementById('flagBtn').onclick=toggleFlag;
+document.getElementById('reviewBtn').onclick=toggleReview;
+document.getElementById('exportBtn').onclick=exportFlaggedPDF;
+document.getElementById('tabPractice').onclick=()=>setMode('practice');
+document.getElementById('tabMock').onclick=()=>setMode('mock');
+document.getElementById('startExamBtn').onclick=startMockExam;
+document.getElementById('finishBtn').onclick=()=>finishMockExam(false);
+document.getElementById('reviewExamBtn').onclick=reviewMockAnswers;
+document.getElementById('retakeBtn').onclick=()=>{ mockFinished=false; mockReview=false; buildBlueprint(); showView('start'); clearMockState(); };
+document.getElementById('backPracticeBtn').onclick=()=>setMode('practice');
+document.getElementById('resetBtn').onclick=()=>{
+  if(confirm('Reset all your answers, score, and flagged questions? This cannot be undone.')){
+    for(const k in state)delete state[k]; flagged.clear(); reviewMode=false; saveState(); applyFilter(); toast('Progress reset');
+  }
+};
+document.addEventListener('keydown',e=>{
+  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+  const k=e.key.toUpperCase();
+  if(mode==='mock'){
+    if(!mockActive && !mockReview)return; // start/results screens: ignore keys
+    if(['A','B','C','D'].includes(k)){ if(!mockReview){const q=mockList[mockIdx]; if(q)chooseMock(q,k);} }
+    else if(k==='F'){e.preventDefault();toggleFlag();}
+    else if(e.key==='ArrowRight')next();
+    else if(e.key==='ArrowLeft')prev();
+    return;
+  }
+  if(['A','B','C','D'].includes(k)){const q=LIST[idx]; if(q&&!(state[q.id]&&state[q.id].submitted))choose(q,k);}
+  else if(k==='F'){e.preventDefault();toggleFlag();}
+  else if(e.key==='Enter')submit();
+  else if(e.key==='ArrowRight')next();
+  else if(e.key==='ArrowLeft')prev();
+});
+
+fetch('questions.json').then(r=>r.json()).then(data=>{
+  ALL=data;
+  buildDomains();
+
+  // Load saved filter settings if they exist
+  try {
+    const savedFilter = getCookie('cism_domain_filter');
+    if (savedFilter && document.getElementById('domainSel')) {
+      document.getElementById('domainSel').value = savedFilter;
+    }
+    const savedShuffle = getCookie('cism_shuffle_chk');
+    if (savedShuffle && document.getElementById('shuffleChk')) {
+      document.getElementById('shuffleChk').checked = JSON.parse(savedShuffle);
+    }
+  } catch(e) {
+    console.error("Error loading filter settings:", e);
+  }
+
+  // Load saved mode
+  let savedMode = 'practice';
+  try {
+    savedMode = getCookie('cism_mode') || 'practice';
+  } catch(e){}
+
+  // Apply practice filter first
+  applyFilter();
+
+  // Restore practice index if saved
+  try {
+    const savedIdx = getCookie('cism_practice_idx');
+    if (savedIdx) {
+      const tempIdx = parseInt(savedIdx, 10);
+      if (tempIdx >= 0 && tempIdx < LIST.length) {
+        idx = tempIdx;
+        render();
+      }
+    }
+  } catch(e){}
+
+  // Check if there is a saved mock exam
+  let hasMock = false;
+  try {
+    const savedMock = getCookie('cism_mock_state');
+    if (savedMock) {
+      const ms = decompressMockState(savedMock, ALL);
+      if (ms && (ms.mockActive || ms.mockFinished)) {
+        mode = 'mock';
+        mockActive = ms.mockActive;
+        mockFinished = ms.mockFinished;
+        Object.assign(mockAns, ms.mockAns);
+        mockDeadline = ms.mockDeadline || 0;
+        mockList = ms.mockList || [];
+        mockIdx = ms.mockIdx || 0;
+        mockReview = ms.mockReview || false;
+        hasMock = true;
+
+        // Recompute mockResult if finished
+        if (mockFinished) {
+          let correct=0;
+          const per={}; DOMAIN_ORDER.forEach(d=>per[d]={correct:0,total:0});
+          mockList.forEach(q=>{
+            if(per[q.domain]) per[q.domain].total++;
+            if(mockAns[q.id]===q.ans){ correct++; if(per[q.domain])per[q.domain].correct++; }
+          });
+          const total=mockList.length;
+          const pct=total>0?correct/total:0;
+          const scaled=Math.round(200+pct*600);
+          const answered = mockList.filter(q=>mockAns[q.id]).length;
+          mockResult={correct:correct,total:total,pct:pct,scaled:scaled,pass:scaled>=MOCK_PASS,answered:answered,
+            perDomain:DOMAIN_ORDER.filter(d=>per[d].total>0).map(d=>({domain:d,correct:per[d].correct,total:per[d].total}))};
+        }
+      }
+    }
+  } catch(e) {
+    console.error("Error restoring mock exam state:", e);
+  }
+
+  if (savedMode === 'mock' && hasMock) {
+    setMode('mock');
+    if (mockActive) {
+      // Check if time expired while page was closed
+      const timeRemaining = mockDeadline - Date.now();
+      if (timeRemaining <= 0) {
+        finishMockExam(true);
+      } else {
+        startTimer();
+        showView('quiz');
+        // Restore appropriate visibility for active mock exam
+        document.getElementById('timer').classList.remove('hidden');
+        document.getElementById('finishBtn').classList.remove('hidden');
+        document.getElementById('paletteCard').classList.remove('hidden');
+        document.getElementById('submitBtn').classList.add('hidden');
+        document.getElementById('reviewBtn').classList.add('hidden');
+        document.getElementById('exportBtn').classList.add('hidden');
+        document.getElementById('domainSel').add('hidden');
+        document.getElementById('shuffleWrap').add('hidden');
+        document.getElementById('scoreStat').add('hidden');
+        document.getElementById('resetBtn').add('hidden');
+        document.getElementById('answeredTxt').innerHTML='';
+        document.getElementById('tipText').innerHTML='Tip: press <b>A\\u2013D</b> to answer, <b>\\u2190/\\u2192</b> to move, <b>F</b> to flag. Answers are hidden until you finish.';
+        buildPalette();
+        renderMock();
+      }
+    } else if (mockFinished) {
+      if (mockReview) {
+        reviewMockAnswers();
+      } else {
+        renderResults();
+      }
+    }
+  } else if (savedMode === 'mock') {
+    setMode('mock');
+  } else {
+    setMode('practice');
+  }
+
+}).catch(err=>{
+  document.getElementById('qText').textContent='Failed to load questions.json';
+  console.error(err);
+});
+</script>
+</body>
+</html>
