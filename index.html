@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CISM Exam Simulator — Question Bank Set 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b1220; --panel:#121b2e; --panel-2:#16233c; --line:#22314f;
+    --txt:#e7edf7; --muted:#90a0bd; --brand:#3b82f6; --brand-d:#2563eb;
+    --green:#16a34a; --green-bg:#0f2a1c; --green-line:#1f6b43;
+    --red:#dc2626; --red-bg:#2a1314; --red-line:#7f2a2c;
+    --amber:#d97706; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:Inter,system-ui,Arial,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#15233e 0%,var(--bg) 55%);color:var(--txt);-webkit-font-smoothing:antialiased}
+  header{position:sticky;top:0;z-index:20;background:rgba(11,18,32,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .bar{max-width:1080px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{font-weight:800;font-size:18px;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+  .logo .dot{width:11px;height:11px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#2563eb);box-shadow:0 0 14px #3b82f6}
+  .spacer{flex:1}
+  select,button{font-family:inherit}
+  .ctrl{background:var(--panel-2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px;font-weight:500;cursor:pointer}
+  .ctrl:focus{outline:2px solid var(--brand);outline-offset:1px}
+  .stat{font-size:13px;color:var(--muted);font-weight:600}
+  .stat b{color:var(--txt)}
+  .progress{height:4px;background:var(--line)}
+  .progress > div{height:100%;background:linear-gradient(90deg,#3b82f6,#60a5fa);width:0;transition:width .3s ease}
+  main{max-width:1080px;margin:0 auto;padding:26px 20px 80px}
+  .meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .pill{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#9fc0ff;background:#13233f;border:1px solid #22406e;padding:5px 11px;border-radius:999px}
+  .qnav{display:flex;align-items:center;gap:8px}
+  .qnav input{width:78px;text-align:center;background:var(--panel-2);color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:8px;font-size:14px;font-weight:600}
+  .card{background:linear-gradient(180deg,var(--panel),#0f1830);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+  .qhead{padding:22px 26px;border-bottom:1px solid var(--line)}
+  .qidx{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:8px}
+  .qtext{font-size:20px;line-height:1.5;font-weight:600}
+  .opts{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+  .opt{display:flex;gap:14px;align-items:flex-start;padding:15px 16px;border:1.5px solid var(--line);border-radius:13px;background:var(--panel-2);cursor:pointer;transition:.15s border-color,.15s background,.15s transform}
+  .opt:hover{border-color:#34507f}
+  .opt:active{transform:scale(.997)}
+  .opt.sel{border-color:var(--brand);background:#14233f;box-shadow:0 0 0 3px rgba(59,130,246,.15) inset}
+  .opt .lt{flex:0 0 30px;height:30px;border-radius:8px;background:#1b2c4c;color:#bcd2f7;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .opt .ot{flex:1;line-height:1.5;font-size:15.5px;padding-top:3px}
+  .opt.sel .lt{background:var(--brand);color:#fff}
+  .opt.correct{border-color:var(--green-line);background:var(--green-bg)}
+  .opt.correct .lt{background:var(--green);color:#fff}
+  .opt.wrong{border-color:var(--red-line);background:var(--red-bg)}
+  .opt.wrong .lt{background:var(--red);color:#fff}
+  .opt .mark{margin-left:auto;font-weight:800;font-size:13px;align-self:center;padding-left:10px}
+  .opt.correct .mark{color:#4ade80}
+  .opt.wrong .mark{color:#f87171}
+  .opt.locked{cursor:default}
+  .actions{padding:18px 26px;display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);flex-wrap:wrap}
+  .btn{border:none;border-radius:11px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer;transition:.15s}
+  .btn.primary{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:var(--panel-2);color:var(--txt);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:#34507f}
+  .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .verdict{font-weight:800;font-size:15px;margin-left:auto}
+  .verdict.ok{color:#4ade80}
+  .verdict.no{color:#f87171}
+  .explain{margin:0 18px 18px;border:1px solid var(--line);border-radius:14px;background:#0e182c;overflow:hidden;animation:slide .25s ease}
+  @keyframes slide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .explain h4{margin:0;padding:14px 18px;font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:#9fc0ff;background:#11203a;border-bottom:1px solid var(--line)}
+  .jrow{display:flex;gap:13px;padding:13px 18px;border-bottom:1px solid #18253f;font-size:14.5px;line-height:1.55}
+  .jrow:last-child{border-bottom:none}
+  .jrow .jl{flex:0 0 26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;background:#1b2c4c;color:#bcd2f7}
+  .jrow.ans{background:var(--green-bg)}
+  .jrow.ans .jl{background:var(--green);color:#fff}
+  .jrow .jt{flex:1;color:#d4ddee}
+  .jrow.ans .jt{color:#e9f6ee}
+  .footer-nav{display:flex;justify-content:space-between;margin-top:18px;gap:12px}
+  .hint{color:var(--muted);font-size:13px;margin-left:4px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#16233c;border:1px solid var(--line);color:var(--txt);padding:11px 18px;border-radius:11px;font-size:14px;font-weight:600;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s}
+  .toast.show{opacity:1}
+  .qtop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .flagbtn{display:inline-flex;align-items:center;gap:7px;background:var(--panel-2);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap}
+  .flagbtn:hover{border-color:#3a5a3f;color:#e7edf7}
+  .flagbtn .star{font-size:15px;line-height:1}
+  .flagbtn.on{background:#2a230d;border-color:#7a5e1a;color:#f5c451}
+  .flagbtn.on .star{color:#f5c451}
+  #reviewBtn.active{background:#2a230d;border-color:#7a5e1a;color:#f5c451}
+  .pill.flagpill{color:#f5c451;background:#2a230d;border-color:#7a5e1a}
+  @media(max-width:640px){.qtext{font-size:18px}.bar{gap:10px}.logo{font-size:16px}.actions{flex-direction:column;align-items:stretch}.verdict{margin:0;text-align:center}.flagbtn .flabel{display:none}}
+  /* ---- Mock exam ---- */
+  .mode-tabs{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+  .mode-tabs button{border:none;background:transparent;color:var(--muted);font-weight:700;font-size:13.5px;padding:8px 15px;border-radius:8px;cursor:pointer;transition:.15s}
+  .mode-tabs button.on{background:var(--brand);color:#fff}
+  .timer{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;background:#10233f;border:1px solid #23477e;color:#bcd6ff;padding:8px 14px;border-radius:10px}
+  .timer .tdot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #22c55e}
+  .timer.warn{background:#2a230d;border-color:#7a5e1a;color:#f5c451}
+  .timer.warn .tdot{background:#f5c451;box-shadow:0 0 10px #f59e0b}
+  .timer.crit{background:#2a1314;border-color:#7f2a2c;color:#fca5a5}
+  .timer.crit .tdot{background:#f87171;box-shadow:0 0 10px #ef4444;animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .start-card{max-width:640px;margin:40px auto;text-align:center}
+  .start-card .card-in{padding:38px 34px}
+  .start-card h2{font-size:26px;margin:0 0 10px}
+  .start-card p{color:var(--muted);font-size:15px;line-height:1.6;margin:0 auto 22px;max-width:480px}
+  .blueprint{display:grid;grid-template-columns:1fr auto;gap:9px 16px;max-width:440px;margin:0 auto 26px;text-align:left;font-size:14px}
+  .blueprint .bp-d{color:#cfe0f8}
+  .blueprint .bp-n{color:#8fb4ff;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+  .blueprint .bp-tot{border-top:1px solid var(--line);padding-top:9px;margin-top:3px;font-weight:800;color:#fff}
+  .exam-facts{display:flex;justify-content:center;gap:26px;flex-wrap:wrap;margin-bottom:26px}
+  .exam-facts .f{text-align:center}
+  .exam-facts .fn{font-size:22px;font-weight:800;color:#bcd6ff}
+  .exam-facts .fl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:3px}
+  .palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:8px;margin-top:14px}
+  .palette button{aspect-ratio:1;border:1.5px solid var(--line);background:var(--panel-2);color:var(--muted);border-radius:9px;font-weight:700;font-size:13px;cursor:pointer;transition:.12s;position:relative}
+  .palette button:hover{border-color:#34507f}
+  .palette button.answered{background:#14233f;border-color:var(--brand);color:#dbe8ff}
+  .palette button.current{outline:2px solid var(--brand);outline-offset:1px}
+  .palette button.flag::after{content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:#f5c451}
+  .palette-wrap{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+  .palette-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:12px}
+  .palette-legend span{display:inline-flex;align-items:center;gap:6px}
+  .lg-box{width:13px;height:13px;border-radius:4px;border:1.5px solid var(--line);display:inline-block}
+  .lg-box.ans{background:#14233f;border-color:var(--brand)}
+  .lg-box.flg{background:var(--panel-2);position:relative}
+  .lg-box.flg::after{content:'';position:absolute;top:1px;right:1px;width:5px;height:5px;border-radius:50%;background:#f5c451}
+  /* results */
+  .result-hero{text-align:center;padding:34px 26px;border-bottom:1px solid var(--line)}
+  .result-badge{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:7px 16px;border-radius:999px;margin-bottom:14px}
+  .result-badge.pass{background:var(--green-bg);color:#4ade80;border:1px solid var(--green-line)}
+  .result-badge.fail{background:var(--red-bg);color:#f87171;border:1px solid var(--red-line)}
+  .result-score{font-size:52px;font-weight:800;line-height:1;margin:6px 0}
+  .result-sub{color:var(--muted);font-size:15px;margin-top:8px}
+  .dombars{padding:24px 26px;display:flex;flex-direction:column;gap:16px}
+  .dombar .db-top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:7px}
+  .dombar .db-name{color:#cfe0f8;font-weight:600}
+  .dombar .db-val{color:#8fb4ff;font-weight:800;font-variant-numeric:tabular-nums}
+  .dombar .track{height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+  .dombar .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#3b82f6,#60a5fa)}
+  .result-actions{padding:20px 26px;display:flex;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line)}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo"><span class="dot"></span> Exam Simulator</div>
+    <div class="mode-tabs" id="modeTabs">
+      <button id="tabPractice" class="on">Practice</button>
+      <button id="tabMock">Mock Exam</button>
+    </div>
+    <div class="spacer"></div>
+    <span class="timer hidden" id="timer"><span class="tdot"></span><span id="timerTxt">4:00:00</span></span>
+    <select id="domainSel" class="ctrl" title="Filter by domain"></select>
+    <label class="stat" id="shuffleWrap" style="display:flex;align-items:center;gap:7px;cursor:pointer">
+      <input type="checkbox" id="shuffleChk" style="accent-color:#3b82f6"> Shuffle
+    </label>
+    <span class="stat" id="scoreStat">Score <b id="scoreTxt">0 / 0</b></span>
+    <button id="resetBtn" class="ctrl" title="Reset progress for current set">Reset</button>
+  </div>
+  <div class="progress"><div id="progBar"></div></div>
+</header>
+
+<main>
+  <!-- ===== PRACTICE / MOCK QUESTION VIEW ===== -->
+  <div id="quizView">
+    <div class="meta">
+      <span class="pill" id="domainPill">—</span>
+      <div class="qnav">
+        <button class="ctrl" id="reviewBtn" title="Show only flagged questions">★ Review (0)</button>
+        <button class="ctrl" id="exportBtn" title="Export flagged questions to PDF">⬇ Export PDF</button>
+        <span class="hint">Go to #</span>
+        <input id="jumpInput" type="number" min="1" inputmode="numeric" />
+        <button class="ctrl" id="jumpBtn">Go</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="qhead">
+        <div class="qtop">
+          <div class="qidx" id="qIdx">Question</div>
+          <button class="flagbtn" id="flagBtn" title="Flag this question for review (F)"><span class="star">☆</span> <span class="flabel">Flag for review</span></button>
+        </div>
+        <div class="qtext" id="qText"></div>
+      </div>
+      <div class="opts" id="opts"></div>
+      <div id="explainSlot"></div>
+      <div class="actions">
+        <button class="btn primary" id="submitBtn">Submit answer</button>
+        <button class="btn ghost" id="prevBtn">‹ Previous</button>
+        <button class="btn ghost" id="nextBtn">Next ›</button>
+        <button class="btn primary hidden" id="finishBtn">Finish exam</button>
+        <span class="verdict" id="verdict"></span>
+      </div>
+    </div>
+
+    <div class="footer-nav">
+      <span class="hint" id="tipText">Tip: press <b>A–D</b> to choose, <b>Enter</b> to submit, <b>→</b> next, <b>F</b> to flag.</span>
+      <span class="hint" id="answeredTxt"></span>
+    </div>
+
+    <!-- Mock exam question palette (hidden in practice) -->
+    <div class="card palette-wrap hidden" id="paletteCard" style="padding:18px 22px">
+      <div style="font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">Question navigator</div>
+      <div class="palette" id="palette"></div>
+      <div class="palette-legend">
+        <span><i class="lg-box"></i> Not answered</span>
+        <span><i class="lg-box ans"></i> Answered</span>
+        <span><i class="lg-box flg"></i> Flagged</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MOCK START SCREEN ===== -->
+  <div id="startView" class="hidden">
+    <div class="card start-card"><div class="card-in">
+      <h2>CISM Mock Exam</h2>
+      <p>A full-length practice exam that mirrors the CISM blueprint. Questions are drawn at random across the four domains by their official weighting. Answers and justifications stay hidden until you finish.</p>
+      <div class="exam-facts">
+        <div class="f"><div class="fn">150</div><div class="fl">Questions</div></div>
+        <div class="f"><div class="fn">4:00:00</div><div class="fl">Time limit</div></div>
+        <div class="f"><div class="fn">450</div><div class="fl">Pass (of 800)</div></div>
+      </div>
+      <div class="blueprint" id="blueprint"></div>
+      <button class="btn primary" id="startExamBtn" style="font-size:16px;padding:14px 32px">Start mock exam</button>
+    </div></div>
+  </div>
+
+  <!-- ===== RESULTS SCREEN ===== -->
+  <div id="resultView" class="hidden">
+    <div class="card">
+      <div class="result-hero">
+        <div class="result-badge" id="resultBadge">—</div>
+        <div class="result-score" id="resultScore">—</div>
+        <div class="result-sub" id="resultSub"></div>
+      </div>
+      <div class="dombars" id="dombars"></div>
+      <div class="result-actions">
+        <button class="btn primary" id="reviewExamBtn">Review answers</button>
+        <button class="btn ghost" id="retakeBtn">New mock exam</button>
+        <button class="btn ghost" id="backPracticeBtn">Back to practice</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let ALL=[], LIST=[], idx=0;
+const state = {}; // key: globalId -> {chosen, submitted, correct} (in-memory for this session)
+const flagged = new Set(); // globalIds flagged for review
+let reviewMode = false;     // when true, only show flagged questions
+
+// ---- Mock exam blueprint (CISM outline weighting) ----
+const MOCK_TOTAL = 150;
+const MOCK_MINUTES = 240; // 4 hours
+const MOCK_PASS = 450;    // CISM scaled pass mark (200-800 scale)
+const DOMAIN_ORDER = [
+  'Domain 1: INFORMATION SECURITY GOVERNANCE',
+  'Domain 2: INFORMATION RISK MANAGEMENT',
+  'Domain 3: INFORMATION SECURITY PROGRAM DEVELOPMENT AND MANAGEMENT',
+  'Domain 4: INCIDENT MANAGEMENT'
+];
+const DOMAIN_PCT = {
+  'Domain 1: INFORMATION SECURITY GOVERNANCE':17,
+  'Domain 2: INFORMATION RISK MANAGEMENT':20,
+  'Domain 3: INFORMATION SECURITY PROGRAM DEVELOPMENT AND MANAGEMENT':33,
+  'Domain 4: INCIDENT MANAGEMENT':30
+};
+// short labels for compact display
+function shortDomain(d){ const m=d.match(/^Domain\s*(\d)/i); return m?('Domain '+m[1]):d; }
+
+let mode='practice';        // 'practice' | 'mock'
+let mockActive=false;       // exam in progress
+let mockFinished=false;     // exam finished, showing/reviewing results
+const mockAns={};           // key: globalId -> chosen letter (no reveal until finish)
+let mockDeadline=0;         // epoch ms when time expires
+let timerHandle=null;
+let mockResult=null;        // {correct,total,scaled,pass,perDomain:[{domain,correct,total}]}
+let mockList=[];            // ordered list of question objects for the current mock exam
+let mockIdx=0;              // current index within mockList
+let mockReview=false;       // true after finish when reviewing answers
+
+function saveState(){ /* in-memory only; no persistent storage in preview */ }
+
+function shuffleArr(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1600); }
+
+function buildDomains(){
+  const sel=document.getElementById('domainSel');
+  const domains=[...new Set(ALL.map(q=>q.domain))];
+  const counts={}; ALL.forEach(q=>counts[q.domain]=(counts[q.domain]||0)+1);
+  let html=`<option value="__all">All domains (${ALL.length})</option>`;
+  domains.forEach(d=>{ html+=`<option value="${encodeURIComponent(d)}">${d} (${counts[d]})</option>`; });
+  sel.innerHTML=html;
+}
+
+function applyFilter(){
+  const val=document.getElementById('domainSel').value;
+  LIST = val==='__all' ? ALL.slice() : ALL.filter(q=>q.domain===decodeURIComponent(val));
+  if(reviewMode){ LIST = LIST.filter(q=>flagged.has(q.id)); }
+  if(document.getElementById('shuffleChk').checked){
+    for(let i=LIST.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[LIST[i],LIST[j]]=[LIST[j],LIST[i]];}
+  }
+  idx=0;
+  document.getElementById('jumpInput').max=LIST.length;
+  renderReviewBtn();
+  if(!LIST.length){ renderEmpty(); } else { render(); }
+}
+
+function renderReviewBtn(){
+  const b=document.getElementById('reviewBtn');
+  b.textContent=`★ Review (${flagged.size})`;
+  b.classList.toggle('active', reviewMode);
+  b.title = reviewMode ? 'Show all questions' : 'Show only flagged questions';
+}
+
+function renderEmpty(){
+  document.getElementById('domainPill').textContent = reviewMode ? 'Review' : '—';
+  document.getElementById('qIdx').textContent='';
+  document.getElementById('qText').textContent = reviewMode
+    ? 'No flagged questions yet. Use “☆ Flag for review” on any question, then come back here.'
+    : 'No questions match this filter.';
+  document.getElementById('opts').innerHTML='';
+  document.getElementById('explainSlot').innerHTML='';
+  document.getElementById('progBar').style.width='0%';
+  document.getElementById('submitBtn').disabled=true;
+  document.getElementById('prevBtn').disabled=true;
+  document.getElementById('nextBtn').disabled=true;
+  document.getElementById('flagBtn').style.visibility='hidden';
+  document.getElementById('verdict').textContent='';
+  updateScore();
+}
+
+function toggleReview(){
+  reviewMode=!reviewMode;
+  if(reviewMode && flagged.size===0){ reviewMode=false; toast('Flag some questions first'); renderReviewBtn(); return; }
+  applyFilter();
+}
+
+function curQ(){ return mode==='mock' ? (mockList[mockIdx]||null) : (LIST[idx]||null); }
+
+function toggleFlag(){
+  const q=curQ(); if(!q)return;
+  if(flagged.has(q.id)){ flagged.delete(q.id); toast('Removed from review'); }
+  else { flagged.add(q.id); toast('Flagged for review'); }
+  if(mode==='mock'){ renderFlagBtn(); if(document.getElementById('palette').childElementCount) updatePaletteCurrent(); return; }
+  // if removing the last flagged item while in review mode, refresh the list
+  if(reviewMode){ applyFilter(); } else { renderReviewBtn(); renderFlagBtn(); }
+}
+
+function renderFlagBtn(){
+  const q=curQ(); if(!q)return;
+  const on=flagged.has(q.id);
+  const b=document.getElementById('flagBtn');
+  b.style.visibility='visible';
+  b.classList.toggle('on', on);
+  b.querySelector('.star').textContent = on ? '★' : '☆';
+  b.querySelector('.flabel').textContent = on ? 'Flagged for review' : 'Flag for review';
+}
+
+function updateScore(){
+  let correct=0, answered=0;
+  Object.values(state).forEach(s=>{ if(s.submitted){answered++; if(s.correct)correct++;} });
+  const pct = answered>0 ? Math.round(correct/answered*100) : 0;
+  document.getElementById('scoreTxt').textContent=`${correct} / ${answered} (${pct}%)`;
+  document.getElementById('answeredTxt').innerHTML=`Answered <b>${answered}</b> of <b>${ALL.length}</b> total`;
+}
+
+function render(){
+  if(mode==='mock'){ renderMock(); return; }
+  if(!LIST.length){renderEmpty();return;}
+  const q=LIST[idx];
+  const st=state[q.id]||{chosen:null,submitted:false};
+  document.getElementById('domainPill').textContent=q.domain;
+  renderFlagBtn();
+  document.getElementById('qIdx').textContent=`Question ${idx+1} of ${LIST.length}`+(q.num?`  ·  Bank #${q.num}`:'');
+  document.getElementById('qText').textContent=q.q;
+  document.getElementById('progBar').style.width=((idx+1)/LIST.length*100)+'%';
+  document.getElementById('jumpInput').value=idx+1;
+
+  // options
+  const wrap=document.getElementById('opts'); wrap.innerHTML='';
+  ['A','B','C','D'].forEach(L=>{
+    const el=document.createElement('div');
+    el.className='opt'+(st.chosen===L?' sel':'')+(st.submitted?' locked':'');
+    el.dataset.letter=L;
+    let cls='', mark='';
+    if(st.submitted){
+      if(L===q.ans){cls=' correct'; mark='✓ Correct';}
+      else if(L===st.chosen){cls=' wrong'; mark='✗ Your answer';}
+      el.className='opt locked'+cls;
+    }
+    el.innerHTML=`<div class="lt">${L}</div><div class="ot">${escapeHtml(q.opts[L])}</div>`+(mark?`<div class="mark">${mark}</div>`:'');
+    if(!st.submitted){ el.onclick=()=>choose(q,L); }
+    wrap.appendChild(el);
+  });
+
+  // explanation
+  const slot=document.getElementById('explainSlot'); slot.innerHTML='';
+  const verdict=document.getElementById('verdict'); verdict.textContent=''; verdict.className='verdict';
+  const submitBtn=document.getElementById('submitBtn');
+  if(st.submitted){
+    verdict.textContent = st.correct?'Correct':'Incorrect';
+    verdict.className='verdict '+(st.correct?'ok':'no');
+    submitBtn.disabled=true; submitBtn.textContent='Submitted';
+    let rows='';
+    ['A','B','C','D'].forEach(L=>{
+      rows+=`<div class="jrow${L===q.ans?' ans':''}"><div class="jl">${L}</div><div class="jt">${escapeHtml(q.just[L]||'')}</div></div>`;
+    });
+    slot.innerHTML=`<div class="explain"><h4>Correct answer: ${q.ans} — Justification</h4>${rows}</div>`;
+  }else{
+    submitBtn.disabled = !st.chosen;
+    submitBtn.textContent='Submit answer';
+  }
+  document.getElementById('prevBtn').disabled = idx===0;
+  document.getElementById('nextBtn').disabled = idx===LIST.length-1;
+  updateScore();
+}
+
+function choose(q,L){
+  const st=state[q.id]||{chosen:null,submitted:false};
+  if(st.submitted)return;
+  st.chosen=L; state[q.id]=st; saveState(); render();
+}
+function submit(){
+  const q=LIST[idx]; const st=state[q.id];
+  if(!st||!st.chosen||st.submitted)return;
+  st.submitted=true; st.correct=(st.chosen===q.ans); state[q.id]=st; saveState();
+  render();
+  document.getElementById('explainSlot').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function next(){
+  if(mode==='mock'){ if(mockIdx<mockList.length-1){mockIdx++; renderMock(); window.scrollTo({top:0,behavior:'smooth'});} return; }
+  if(idx<LIST.length-1){idx++; render(); window.scrollTo({top:0,behavior:'smooth'});}
+}
+function prev(){
+  if(mode==='mock'){ if(mockIdx>0){mockIdx--; renderMock(); window.scrollTo({top:0,behavior:'smooth'});} return; }
+  if(idx>0){idx--; render(); window.scrollTo({top:0,behavior:'smooth'});}
+}
+function jump(){
+  const v=parseInt(document.getElementById('jumpInput').value,10);
+  if(mode==='mock'){
+    if(v>=1&&v<=mockList.length){mockIdx=v-1; renderMock(); window.scrollTo({top:0,behavior:'smooth'});}
+    else toast('Enter a number between 1 and '+mockList.length);
+    return;
+  }
+  if(v>=1&&v<=LIST.length){idx=v-1; render(); window.scrollTo({top:0,behavior:'smooth'});}
+  else toast('Enter a number between 1 and '+LIST.length);
+}
+function escapeHtml(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// ---- Export flagged questions to PDF (via print) ----
+// Built with DOM APIs (no markup strings in this script) to avoid any parser ambiguity.
+const PRINT_CSS = '*{box-sizing:border-box}'
+  + 'body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111;margin:0;padding:28px 30px;line-height:1.5}'
+  + 'h1{font-size:20px;margin:0 0 4px}'
+  + '.sub{color:#555;font-size:12px;margin-bottom:22px;border-bottom:2px solid #ddd;padding-bottom:12px}'
+  + '.q{padding:16px 0;border-bottom:1px solid #e2e2e2;page-break-inside:avoid}'
+  + '.qmeta{font-size:11px;letter-spacing:.3px;text-transform:uppercase;color:#777;font-weight:700;margin-bottom:7px}'
+  + '.qtext{font-size:14.5px;font-weight:600;margin-bottom:10px}'
+  + '.ans{font-size:13px;color:#15803d;font-weight:700;margin-bottom:9px}'
+  + '.jwrap{display:flex;flex-direction:column;gap:6px}'
+  + '.jr{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;padding:7px 9px;border:1px solid #e6e6e6;border-radius:7px;background:#fafafa}'
+  + '.jr.ans{background:#eafaf0;border-color:#bfe6cd}'
+  + '.jl{flex:0 0 20px;height:20px;border-radius:5px;background:#e2e8f0;color:#334155;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:11.5px}'
+  + '.jr.ans .jl{background:#16a34a;color:#fff}'
+  + '.jt{flex:1}.otext{display:block;font-weight:600;color:#111}.just{display:block;color:#555;margin-top:2px}'
+  + '@media print{body{padding:0 6mm}.sub{margin-bottom:16px}@page{margin:14mm}}';
+
+function mk(doc, tag, cls, text){
+  const e=doc.createElement(tag);
+  if(cls) e.className=cls;
+  if(text!=null) e.textContent=text;
+  return e;
+}
+
+function exportFlaggedPDF(){
+  if(flagged.size===0){ toast('No flagged questions to export'); return; }
+  const items = ALL.filter(q=>flagged.has(q.id)); // preserve original bank order
+  const w = window.open('', '_blank');
+  if(!w){ toast('Allow pop-ups to export the PDF'); return; }
+  const doc = w.document;
+  doc.title='Flagged Questions for Review';
+  const style=doc.createElement('style'); style.textContent=PRINT_CSS; doc.head.appendChild(style);
+  const body=doc.body;
+  body.appendChild(mk(doc,'h1',null,'Flagged Questions for Review'));
+  body.appendChild(mk(doc,'div','sub',
+    'CISM Exam Simulator \u2014 Set 1  |  '+items.length+' flagged question'+(items.length===1?'':'s')+'  |  Exported '+new Date().toLocaleString()));
+  items.forEach(function(q,i){
+    const sec=mk(doc,'section','q');
+    sec.appendChild(mk(doc,'div','qmeta','Question '+(i+1)+' of '+items.length+(q.num?'  \u00b7  Bank #'+q.num:'')+'  \u00b7  '+(q.domain||'')));
+    sec.appendChild(mk(doc,'div','qtext',q.q||''));
+    const ans=mk(doc,'div','ans','Correct answer: '); ans.appendChild(mk(doc,'b',null,q.ans||'')); sec.appendChild(ans);
+    const jwrap=mk(doc,'div','jwrap');
+    ['A','B','C','D'].forEach(function(L){
+      const isAns=L===q.ans;
+      const jr=mk(doc,'div','jr'+(isAns?' ans':''));
+      jr.appendChild(mk(doc,'span','jl',L));
+      const jt=mk(doc,'span','jt');
+      jt.appendChild(mk(doc,'span','otext',q.opts[L]||''));
+      jt.appendChild(mk(doc,'span','just',q.just[L]||''));
+      jr.appendChild(jt);
+      jwrap.appendChild(jr);
+    });
+    sec.appendChild(jwrap);
+    body.appendChild(sec);
+  });
+  setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} },350);
+  toast('Opening print dialog \u2014 choose \u201cSave as PDF\u201d');
+}
+
+// ========================= MOCK EXAM =========================
+function buildBlueprint(){
+  const counts=domainCounts();
+  const el=document.getElementById('blueprint'); el.innerHTML='';
+  DOMAIN_ORDER.forEach(d=>{
+    const a=document.createElement('div'); a.className='bp-d'; a.textContent=shortDomain(d)+'  \u00b7  '+DOMAIN_PCT[d]+'%';
+    const b=document.createElement('div'); b.className='bp-n'; b.textContent=counts[d]+' Q';
+    el.appendChild(a); el.appendChild(b);
+  });
+  const la=document.createElement('div'); la.className='bp-tot'; la.textContent='Total';
+  const lb=document.createElement('div'); lb.className='bp-n bp-tot'; lb.textContent=MOCK_TOTAL+' Q';
+  el.appendChild(la); el.appendChild(lb);
+}
+
+// largest-remainder apportionment so counts sum exactly to MOCK_TOTAL
+function domainCounts(){
+  const raw=DOMAIN_ORDER.map(d=>({d, exact:MOCK_TOTAL*DOMAIN_PCT[d]/100}));
+  let floors=raw.map(r=>({d:r.d, n:Math.floor(r.exact), rem:r.exact-Math.floor(r.exact)}));
+  let used=floors.reduce((s,r)=>s+r.n,0);
+  let left=MOCK_TOTAL-used;
+  floors.slice().sort((a,b)=>b.rem-a.rem).slice(0,left).forEach(r=>{ r.n++; });
+  const out={}; floors.forEach(r=>out[r.d]=r.n); return out;
+}
+
+function startMockExam(){
+  const counts=domainCounts();
+  const byDomain={}; DOMAIN_ORDER.forEach(d=>byDomain[d]=[]);
+  ALL.forEach(q=>{ if(byDomain[q.domain]) byDomain[q.domain].push(q); });
+  let picked=[];
+  DOMAIN_ORDER.forEach(d=>{
+    const pool=shuffleArr(byDomain[d].slice());
+    const want=Math.min(counts[d], pool.length);
+    picked=picked.concat(pool.slice(0,want));
+  });
+  if(picked.length<MOCK_TOTAL){
+    const chosen=new Set(picked.map(q=>q.id));
+    const rest=shuffleArr(ALL.filter(q=>!chosen.has(q.id)));
+    picked=picked.concat(rest.slice(0, MOCK_TOTAL-picked.length));
+  }
+  mockList=shuffleArr(picked);
+  mockIdx=0;
+  for(const k in mockAns)delete mockAns[k];
+  flagged.clear();
+  mockActive=true; mockFinished=false; mockReview=false; mockResult=null;
+  mockDeadline=Date.now()+MOCK_MINUTES*60*1000;
+  startTimer();
+  showView('quiz');
+  document.getElementById('timer').classList.remove('hidden');
+  document.getElementById('finishBtn').classList.remove('hidden');
+  document.getElementById('paletteCard').classList.remove('hidden');
+  document.getElementById('submitBtn').classList.add('hidden');
+  document.getElementById('reviewBtn').classList.add('hidden');
+  document.getElementById('exportBtn').classList.add('hidden');
+  document.getElementById('domainSel').classList.add('hidden');
+  document.getElementById('shuffleWrap').classList.add('hidden');
+  document.getElementById('scoreStat').classList.add('hidden');
+  document.getElementById('resetBtn').classList.add('hidden');
+  document.getElementById('answeredTxt').innerHTML='';
+  document.getElementById('tipText').innerHTML='Tip: press <b>A\u2013D</b> to answer, <b>\u2190/\u2192</b> to move, <b>F</b> to flag. Answers are hidden until you finish.';
+  buildPalette();
+  render();
+  window.scrollTo({top:0});
+}
+
+function startTimer(){
+  stopTimer();
+  const tick=()=>{
+    const ms=mockDeadline-Date.now();
+    const el=document.getElementById('timer'); const txt=document.getElementById('timerTxt');
+    if(ms<=0){ txt.textContent='0:00:00'; el.classList.add('crit'); finishMockExam(true); return; }
+    const s=Math.floor(ms/1000);
+    const h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60;
+    txt.textContent=h+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+    el.classList.toggle('warn', ms<=15*60*1000 && ms>5*60*1000);
+    el.classList.toggle('crit', ms<=5*60*1000);
+  };
+  tick();
+  timerHandle=setInterval(tick,1000);
+}
+function stopTimer(){ if(timerHandle){ clearInterval(timerHandle); timerHandle=null; } }
+
+function renderMock(){
+  if(!mockList.length){ return; }
+  const q=mockList[mockIdx];
+  const chosen=mockAns[q.id]||null;
+  const reveal=mockReview;
+  document.getElementById('domainPill').textContent=q.domain;
+  renderFlagBtn();
+  document.getElementById('qIdx').textContent='Question '+(mockIdx+1)+' of '+mockList.length;
+  document.getElementById('qText').textContent=q.q;
+  document.getElementById('progBar').style.width=((mockIdx+1)/mockList.length*100)+'%';
+  document.getElementById('jumpInput').value=mockIdx+1;
+
+  const wrap=document.getElementById('opts'); wrap.innerHTML='';
+  ['A','B','C','D'].forEach(L=>{
+    const el=document.createElement('div');
+    let cls=chosen===L?' sel':'';
+    let mark='';
+    if(reveal){
+      if(L===q.ans){cls=' correct'; mark='\u2713 Correct';}
+      else if(L===chosen){cls=' wrong'; mark='\u2717 Your answer';}
+      el.className='opt locked'+cls;
+    } else {
+      el.className='opt'+cls;
+      el.onclick=()=>chooseMock(q,L);
+    }
+    el.dataset.letter=L;
+    el.innerHTML='<div class="lt">'+L+'</div><div class="ot">'+escapeHtml(q.opts[L])+'</div>'+(mark?'<div class="mark">'+mark+'</div>':'');
+    wrap.appendChild(el);
+  });
+
+  const slot=document.getElementById('explainSlot'); slot.innerHTML='';
+  const verdict=document.getElementById('verdict'); verdict.textContent=''; verdict.className='verdict';
+  if(reveal){
+    verdict.textContent = chosen===q.ans?'Correct':(chosen?'Incorrect':'Not answered');
+    verdict.className='verdict '+(chosen===q.ans?'ok':'no');
+    let rows='';
+    ['A','B','C','D'].forEach(L=>{
+      rows+='<div class="jrow'+(L===q.ans?' ans':'')+'"><div class="jl">'+L+'</div><div class="jt">'+escapeHtml(q.just[L]||'')+'</div></div>';
+    });
+    slot.innerHTML='<div class="explain"><h4>Correct answer: '+q.ans+' \u2014 Justification</h4>'+rows+'</div>';
+  }
+  document.getElementById('prevBtn').disabled = mockIdx===0;
+  document.getElementById('nextBtn').disabled = mockIdx===mockList.length-1;
+  updatePaletteCurrent();
+}
+
+function chooseMock(q,L){
+  if(mockReview)return;
+  mockAns[q.id]=L;
+  buildPalette();
+  renderMock();
+}
+
+function buildPalette(){
+  const el=document.getElementById('palette'); el.innerHTML='';
+  mockList.forEach((q,i)=>{
+    const b=document.createElement('button');
+    let cls='pal';
+    if(mockAns[q.id])cls+=' answered';
+    if(flagged.has(q.id))cls+=' flag';
+    if(i===mockIdx)cls+=' current';
+    b.className=cls; b.textContent=i+1;
+    b.onclick=()=>{ mockIdx=i; renderMock(); window.scrollTo({top:0,behavior:'smooth'}); };
+    el.appendChild(b);
+  });
+}
+function updatePaletteCurrent(){
+  const nodes=document.querySelectorAll('#palette .pal');
+  nodes.forEach((n,i)=>{
+    n.classList.toggle('current', i===mockIdx);
+    const q=mockList[i];
+    n.classList.toggle('answered', !!mockAns[q.id]);
+    n.classList.toggle('flag', flagged.has(q.id));
+  });
+}
+
+function finishMockExam(auto){
+  if(mockFinished)return;
+  const answered=mockList.filter(q=>mockAns[q.id]).length;
+  if(!auto){
+    const unanswered=mockList.length-answered;
+    const msg=unanswered>0
+      ? 'You have '+unanswered+' unanswered question'+(unanswered===1?'':'s')+'. Finish the exam now and see your results?'
+      : 'Finish the exam and see your results?';
+    if(!confirm(msg))return;
+  }
+  stopTimer();
+  mockActive=false; mockFinished=true;
+  let correct=0;
+  const per={}; DOMAIN_ORDER.forEach(d=>per[d]={correct:0,total:0});
+  mockList.forEach(q=>{
+    if(per[q.domain]) per[q.domain].total++;
+    if(mockAns[q.id]===q.ans){ correct++; if(per[q.domain])per[q.domain].correct++; }
+  });
+  const total=mockList.length;
+  const pct=total>0?correct/total:0;
+  const scaled=Math.round(200+pct*600);
+  mockResult={correct:correct,total:total,pct:pct,scaled:scaled,pass:scaled>=MOCK_PASS,answered:answered,
+    perDomain:DOMAIN_ORDER.filter(d=>per[d].total>0).map(d=>({domain:d,correct:per[d].correct,total:per[d].total}))};
+  document.getElementById('timer').classList.add('hidden');
+  renderResults();
+  if(auto)toast('Time is up \u2014 exam submitted automatically');
+}
+
+function renderResults(){
+  const r=mockResult; if(!r)return;
+  showView('result');
+  const badge=document.getElementById('resultBadge');
+  badge.textContent=r.pass?'PASS':'FAIL';
+  badge.className='result-badge '+(r.pass?'pass':'fail');
+  document.getElementById('resultScore').textContent=r.scaled+' / 800';
+  const opct=Math.round(r.pct*100);
+  document.getElementById('resultSub').textContent=
+    r.correct+' of '+r.total+' correct ('+opct+'%)  \u00b7  '+r.answered+' answered  \u00b7  Pass mark '+MOCK_PASS;
+  const bars=document.getElementById('dombars'); bars.innerHTML='';
+  r.perDomain.forEach(d=>{
+    const p=d.total>0?Math.round(d.correct/d.total*100):0;
+    const color=p<50?'#ef4444':(p<70?'#f59e0b':'#3b82f6');
+    const row=document.createElement('div'); row.className='dombar';
+    const top=document.createElement('div'); top.style.cssText='display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px';
+    const nm=document.createElement('span'); nm.style.color='var(--muted)'; nm.textContent=shortDomain(d.domain)+' \u2014 '+d.domain.replace(/^Domain\s*\d:\s*/i,'');
+    const vv=document.createElement('span'); vv.style.cssText='font-weight:800;color:#e8edf6'; vv.textContent=d.correct+'/'+d.total+' ('+p+'%)';
+    top.appendChild(nm); top.appendChild(vv);
+    const track=document.createElement('div'); track.style.cssText='height:9px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden';
+    const fill=document.createElement('div'); fill.style.cssText='height:100%;border-radius:6px;width:'+p+'%;background:'+color;
+    track.appendChild(fill);
+    row.appendChild(top); row.appendChild(track);
+    bars.appendChild(row);
+  });
+}
+
+function reviewMockAnswers(){
+  mockReview=true;
+  mockIdx=0;
+  showView('quiz');
+  document.getElementById('finishBtn').classList.add('hidden');
+  document.getElementById('paletteCard').classList.remove('hidden');
+  document.getElementById('timer').classList.add('hidden');
+  document.getElementById('tipText').innerHTML='Reviewing your mock exam. Use <b>\u2190/\u2192</b> or the navigator to move between questions.';
+  buildPalette();
+  renderMock();
+  window.scrollTo({top:0});
+}
+
+function showView(v){
+  document.getElementById('quizView').classList.toggle('hidden', v!=='quiz');
+  document.getElementById('startView').classList.toggle('hidden', v!=='start');
+  document.getElementById('resultView').classList.toggle('hidden', v!=='result');
+}
+
+function setMode(m){
+  if(m===mode && !(m==='mock' && (mockFinished||mockReview)))return;
+  if(m==='mock' && mockActive){
+    if(!confirm('Leave the mock exam? Your current progress will be lost.'))return;
+    stopTimer(); mockActive=false;
+  }
+  mode=m;
+  document.getElementById('tabPractice').classList.toggle('on', m==='practice');
+  document.getElementById('tabMock').classList.toggle('on', m==='mock');
+  if(m==='practice'){
+    stopTimer();
+    mockActive=false; mockFinished=false; mockReview=false;
+    document.getElementById('timer').classList.add('hidden');
+    document.getElementById('finishBtn').classList.add('hidden');
+    document.getElementById('paletteCard').classList.add('hidden');
+    document.getElementById('submitBtn').classList.remove('hidden');
+    document.getElementById('reviewBtn').classList.remove('hidden');
+    document.getElementById('exportBtn').classList.remove('hidden');
+    document.getElementById('domainSel').classList.remove('hidden');
+    document.getElementById('shuffleWrap').classList.remove('hidden');
+    document.getElementById('scoreStat').classList.remove('hidden');
+    document.getElementById('resetBtn').classList.remove('hidden');
+    document.getElementById('tipText').innerHTML='Tip: press <b>A\u2013D</b> to choose, <b>Enter</b> to submit, <b>\u2192</b> next, <b>F</b> to flag.';
+    showView('quiz');
+    applyFilter();
+  } else {
+    document.getElementById('timer').classList.add('hidden');
+    document.getElementById('finishBtn').classList.add('hidden');
+    document.getElementById('paletteCard').classList.add('hidden');
+    document.getElementById('submitBtn').classList.add('hidden');
+    document.getElementById('reviewBtn').classList.add('hidden');
+    document.getElementById('exportBtn').classList.add('hidden');
+    document.getElementById('domainSel').classList.add('hidden');
+    document.getElementById('shuffleWrap').classList.add('hidden');
+    document.getElementById('scoreStat').classList.add('hidden');
+    document.getElementById('resetBtn').classList.add('hidden');
+    if(mockFinished){ mockReview=false; renderResults(); }
+    else { buildBlueprint(); showView('start'); }
+  }
+}
+
+// events
+document.getElementById('submitBtn').onclick=submit;
+document.getElementById('nextBtn').onclick=next;
+document.getElementById('prevBtn').onclick=prev;
+document.getElementById('jumpBtn').onclick=jump;
+document.getElementById('jumpInput').addEventListener('keydown',e=>{if(e.key==='Enter')jump();});
+document.getElementById('domainSel').onchange=applyFilter;
+document.getElementById('shuffleChk').onchange=applyFilter;
+document.getElementById('flagBtn').onclick=toggleFlag;
+document.getElementById('reviewBtn').onclick=toggleReview;
+document.getElementById('exportBtn').onclick=exportFlaggedPDF;
+document.getElementById('tabPractice').onclick=()=>setMode('practice');
+document.getElementById('tabMock').onclick=()=>setMode('mock');
+document.getElementById('startExamBtn').onclick=startMockExam;
+document.getElementById('finishBtn').onclick=()=>finishMockExam(false);
+document.getElementById('reviewExamBtn').onclick=reviewMockAnswers;
+document.getElementById('retakeBtn').onclick=()=>{ mockFinished=false; mockReview=false; buildBlueprint(); showView('start'); };
+document.getElementById('backPracticeBtn').onclick=()=>setMode('practice');
+document.getElementById('resetBtn').onclick=()=>{
+  if(confirm('Reset all your answers, score, and flagged questions? This cannot be undone.')){
+    for(const k in state)delete state[k]; flagged.clear(); reviewMode=false; saveState(); applyFilter(); toast('Progress reset');
+  }
+};
+document.addEventListener('keydown',e=>{
+  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+  const k=e.key.toUpperCase();
+  if(mode==='mock'){
+    if(!mockActive && !mockReview)return; // start/results screens: ignore keys
+    if(['A','B','C','D'].includes(k)){ if(!mockReview){const q=mockList[mockIdx]; if(q)chooseMock(q,k);} }
+    else if(k==='F'){e.preventDefault();toggleFlag();}
+    else if(e.key==='ArrowRight')next();
+    else if(e.key==='ArrowLeft')prev();
+    return;
+  }
+  if(['A','B','C','D'].includes(k)){const q=LIST[idx]; if(q&&!(state[q.id]&&state[q.id].submitted))choose(q,k);}
+  else if(k==='F'){e.preventDefault();toggleFlag();}
+  else if(e.key==='Enter')submit();
+  else if(e.key==='ArrowRight')next();
+  else if(e.key==='ArrowLeft')prev();
+});
+
+fetch('questions.json').then(r=>r.json()).then(data=>{
+  ALL=data;
+  buildDomains(); applyFilter();
+}).catch(err=>{
+  document.getElementById('qText').textContent='Failed to load questions.json';
+  console.error(err);
+});
+</script>
+</body>
+</html>
