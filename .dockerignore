@@ -1,0 +1,7 @@
+.git
+.gitignore
+.dockerignore
+*.md
+!README.md
+.DS_Store
+node_modules

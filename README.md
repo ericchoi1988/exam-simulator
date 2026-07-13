@@ -41,6 +41,34 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
+## Running with Docker
+
+The app ships as a lightweight nginx-based container.
+
+### Using Docker directly
+
+```bash
+# Build the image
+docker build -t exam-simulator .
+
+# Run the container (maps host port 8080 -> container port 80)
+docker run -d -p 8080:80 --name exam-simulator exam-simulator
+
+# Open http://localhost:8080
+```
+
+### Using Docker Compose
+
+```bash
+docker compose up -d
+# Open http://localhost:8080
+
+# Stop and remove
+docker compose down
+```
+
+The container serves the static app via nginx on port 80 and includes a built-in healthcheck.
+
 ## Notes
 
 - All state is in-memory only — progress is not saved between page reloads.
