@@ -155,6 +155,8 @@
       <input type="checkbox" id="shuffleChk" style="accent-color:#3b82f6"> Shuffle
     </label>
     <span class="stat" id="scoreStat">Score <b id="scoreTxt">0 / 0</b></span>
+    <!-- Button Added Here -->
+    <button id="exportResultsBtn" class="ctrl" title="Export practice results to CSV">Export Results</button>
     <button id="resetBtn" class="ctrl" title="Reset progress for current set">Reset</button>
   </div>
   <div class="progress"><div id="progBar"></div></div>
@@ -164,7 +166,7 @@
   <!-- ===== PRACTICE / MOCK QUESTION VIEW ===== -->
   <div id="quizView">
     <div class="meta">
-      <span class="pill" id="domainPill">—</span>
+      <span class="pill" id="domainPill"></span>
       <div class="qnav">
         <button class="ctrl" id="reviewBtn" title="Show only flagged questions">★ Review (0)</button>
         <button class="ctrl" id="exportBtn" title="Export flagged questions to PDF">⬇ Export PDF</button>
@@ -229,8 +231,8 @@
   <div id="resultView" class="hidden">
     <div class="card">
       <div class="result-hero">
-        <div class="result-badge" id="resultBadge">—</div>
-        <div class="result-score" id="resultScore">—</div>
+        <div class="result-badge" id="resultBadge"></div>
+        <div class="result-score" id="resultScore"></div>
         <div class="result-sub" id="resultSub"></div>
       </div>
       <div class="dombars" id="dombars"></div>
@@ -282,7 +284,6 @@ function compressState(stateObj) {
   for (const id in stateObj) {
     const s = stateObj[id];
     if (s && s.chosen) {
-      // Compact status code: chosen letter + status ('t' for correct, 'f' for wrong, 'n' for unsubmitted)
       const status = s.submitted ? (s.correct ? 't' : 'f') : 'n';
       parts.push(id + ':' + s.chosen + status);
     }
@@ -401,7 +402,7 @@ const DOMAIN_PCT = {
   'Domain 4: INCIDENT MANAGEMENT':30
 };
 // short labels for compact display
-function shortDomain(d){ const m=d.match(/^Domain\\s*(\\d)/i); return m?('Domain '+m[1]):d; }
+function shortDomain(d){ const m=d.match(/^Domain\s*(\d)/i); return m?('Domain '+m[1]):d; }
 
 let mode='practice';        // 'practice' | 'mock'
 let mockActive=false;       // exam in progress
@@ -660,10 +661,10 @@ function exportFlaggedPDF(){
   const body=doc.body;
   body.appendChild(mk(doc,'h1',null,'Flagged Questions for Review'));
   body.appendChild(mk(doc,'div','sub',
-    'CISM Exam Simulator \\u2014 Set 1  |  '+items.length+' flagged question'+(items.length===1?'':'s')+'  |  Exported '+new Date().toLocaleString()));
+    'CISM Exam Simulator — Set 1  |  '+items.length+' flagged question'+(items.length===1?'':'s')+'  |  Exported '+new Date().toLocaleString()));
   items.forEach(function(q,i){
     const sec=mk(doc,'section','q');
-    sec.appendChild(mk(doc,'div','qmeta','Question '+(i+1)+' of '+items.length+(q.num?'  \\u00b7  Bank #'+q.num:'')+'  \\u00b7  '+(q.domain||'')));
+    sec.appendChild(mk(doc,'div','qmeta','Question '+(i+1)+' of '+items.length+(q.num?'  ·  Bank #'+q.num:'')+'  ·  '+(q.domain||'')));
     sec.appendChild(mk(doc,'div','qtext',q.q||''));
     const ans=mk(doc,'div','ans','Correct answer: '); ans.appendChild(mk(doc,'b',null,q.ans||'')); sec.appendChild(ans);
     const jwrap=mk(doc,'div','jwrap');
@@ -681,15 +682,72 @@ function exportFlaggedPDF(){
     body.appendChild(sec);
   });
   setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} },350);
-  toast('Opening print dialog \\u2014 choose \\u201cSave as PDF\\u201d');
+  toast('Opening print dialog — choose “Save as PDF”');
 }
+
+// ========================= NEW FUNCTION TO EXPORT RESULTS =========================
+function exportPracticeResults() {
+  const qMap = {};
+  ALL.forEach(q => qMap[q.id] = q);
+
+  const answeredIds = Object.keys(state).filter(id => state[id] && state[id].submitted);
+
+  if (answeredIds.length === 0) {
+    toast('No submitted answers to export');
+    return;
+  }
+
+  // CSV Header
+  let csvContent = "data:text/csv;charset=utf-8,";
+  const headers = [
+    "Question ID", "Domain", "Question Text",
+    "Your Answer", "Correct Answer", "Result",
+    "Option A", "Option B", "Option C", "Option D"
+  ];
+  csvContent += headers.map(h => `"${h}"`).join(",") + "\\r\\n";
+
+  // CSV Rows
+  answeredIds.forEach(id => {
+    const question = qMap[id];
+    const answerState = state[id];
+    if (!question || !answerState) return;
+
+    const row = [
+      question.id,
+      question.domain,
+      question.q,
+      answerState.chosen,
+      question.ans,
+      answerState.correct ? "Correct" : "Incorrect",
+      question.opts.A,
+      question.opts.B,
+      question.opts.C,
+      question.opts.D
+    ];
+
+    const csvRow = row.map(cell => `"${(cell || '').replace(/"/g, '""')}"`).join(",");
+    csvContent += csvRow + "\\r\\n";
+  });
+
+  // Create and trigger download
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement("a");
+  link.setAttribute("href", encodedUri);
+  const date = new Date().toISOString().slice(0, 10);
+  link.setAttribute("download", `cism_practice_results_${date}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  toast('Exporting results to CSV...');
+}
+
 
 // ========================= MOCK EXAM =========================
 function buildBlueprint(){
   const counts=domainCounts();
   const el=document.getElementById('blueprint'); el.innerHTML='';
   DOMAIN_ORDER.forEach(d=>{
-    const a=document.createElement('div'); a.className='bp-d'; a.textContent=shortDomain(d)+'  \\u00b7  '+DOMAIN_PCT[d]+'%';
+    const a=document.createElement('div'); a.className='bp-d'; a.textContent=shortDomain(d)+'  ·  '+DOMAIN_PCT[d]+'%';
     const b=document.createElement('div'); b.className='bp-n'; b.textContent=counts[d]+' Q';
     el.appendChild(a); el.appendChild(b);
   });
@@ -741,7 +799,7 @@ function startMockExam(){
   document.getElementById('scoreStat').classList.add('hidden');
   document.getElementById('resetBtn').classList.add('hidden');
   document.getElementById('answeredTxt').innerHTML='';
-  document.getElementById('tipText').innerHTML='Tip: press <b>A\\u2013D</b> to answer, <b>\\u2190/\\u2192</b> to move, <b>F</b> to flag. Answers are hidden until you finish.';
+  document.getElementById('tipText').innerHTML='Tip: press <b>A–D</b> to answer, <b>←/→</b> to move, <b>F</b> to flag. Answers are hidden until you finish.';
   buildPalette();
   render();
   window.scrollTo({top:0});
@@ -783,8 +841,8 @@ function renderMock(){
     let cls=chosen===L?' sel':'';
     let mark='';
     if(reveal){
-      if(L===q.ans){cls=' correct'; mark='\\u2713 Correct';}
-      else if(L===chosen){cls=' wrong'; mark='\\u2717 Your answer';}
+      if(L===q.ans){cls=' correct'; mark='✓ Correct';}
+      else if(L===chosen){cls=' wrong'; mark='✗ Your answer';}
       el.className='opt locked'+cls;
     } else {
       el.className='opt'+cls;
@@ -804,7 +862,7 @@ function renderMock(){
     ['A','B','C','D'].forEach(L=>{
       rows+='<div class="jrow'+(L===q.ans?' ans':'')+'"><div class="jl">'+L+'</div><div class="jt">'+escapeHtml(q.just[L]||'')+'</div></div>';
     });
-    slot.innerHTML='<div class="explain"><h4>Correct answer: '+q.ans+' \\u2014 Justification</h4>'+rows+'</div>';
+    slot.innerHTML='<div class="explain"><h4>Correct answer: '+q.ans+' — Justification</h4>'+rows+'</div>';
   }
   document.getElementById('prevBtn').disabled = mockIdx===0;
   document.getElementById('nextBtn').disabled = mockIdx===mockList.length-1;
@@ -867,7 +925,7 @@ function finishMockExam(auto){
     perDomain:DOMAIN_ORDER.filter(d=>per[d].total>0).map(d=>({domain:d,correct:per[d].correct,total:per[d].total}))};
   document.getElementById('timer').classList.add('hidden');
   renderResults();
-  if(auto)toast('Time is up \\u2014 exam submitted automatically');
+  if(auto)toast('Time is up — exam submitted automatically');
   saveMockState();
 }
 
@@ -880,14 +938,14 @@ function renderResults(){
   document.getElementById('resultScore').textContent=r.scaled+' / 800';
   const opct=Math.round(r.pct*100);
   document.getElementById('resultSub').textContent=
-    r.correct+' of '+r.total+' correct ('+opct+'%)  \\u00b7  '+r.answered+' answered  \\u00b7  Pass mark '+MOCK_PASS;
+    r.correct+' of '+r.total+' correct ('+opct+'%)  ·  '+r.answered+' answered  ·  Pass mark '+MOCK_PASS;
   const bars=document.getElementById('dombars'); bars.innerHTML='';
   r.perDomain.forEach(d=>{
     const p=d.total>0?Math.round(d.correct/d.total*100):0;
     const color=p<50?'#ef4444':(p<70?'#f59e0b':'#3b82f6');
     const row=document.createElement('div'); row.className='dombar';
     const top=document.createElement('div'); top.style.cssText='display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px';
-    const nm=document.createElement('span'); nm.style.color='var(--muted)'; nm.textContent=shortDomain(d.domain)+' \\u2014 '+d.domain.replace(/^Domain\\s*\\d:\\s*/i,'');
+    const nm=document.createElement('span'); nm.style.color='var(--muted)'; nm.textContent=shortDomain(d.domain)+' — '+d.domain.replace(/^Domain\s*\d:\s*/i,'');
     const vv=document.createElement('span'); vv.style.cssText='font-weight:800;color:#e8edf6'; vv.textContent=d.correct+'/'+d.total+' ('+p+'%)';
     top.appendChild(nm); top.appendChild(vv);
     const track=document.createElement('div'); track.style.cssText='height:9px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden';
@@ -905,7 +963,7 @@ function reviewMockAnswers(){
   document.getElementById('finishBtn').classList.add('hidden');
   document.getElementById('paletteCard').classList.remove('hidden');
   document.getElementById('timer').classList.add('hidden');
-  document.getElementById('tipText').innerHTML='Reviewing your mock exam. Use <b>\\u2190/\\u2192</b> or the navigator to move between questions.';
+  document.getElementById('tipText').innerHTML='Reviewing your mock exam. Use <b>←/→</b> or the navigator to move between questions.';
   buildPalette();
   renderMock();
   window.scrollTo({top:0});
@@ -938,6 +996,7 @@ function setMode(m){
     document.getElementById('submitBtn').classList.remove('hidden');
     document.getElementById('reviewBtn').classList.remove('hidden');
     document.getElementById('exportBtn').classList.remove('hidden');
+    document.getElementById('exportResultsBtn').classList.remove('hidden');
     document.getElementById('domainSel').classList.remove('hidden');
     document.getElementById('shuffleWrap').classList.remove('hidden');
     document.getElementById('scoreStat').classList.remove('hidden');
@@ -952,6 +1011,7 @@ function setMode(m){
     document.getElementById('submitBtn').classList.add('hidden');
     document.getElementById('reviewBtn').classList.add('hidden');
     document.getElementById('exportBtn').classList.add('hidden');
+    document.getElementById('exportResultsBtn').classList.add('hidden');
     document.getElementById('domainSel').classList.add('hidden');
     document.getElementById('shuffleWrap').classList.add('hidden');
     document.getElementById('scoreStat').classList.add('hidden');
@@ -972,6 +1032,7 @@ document.getElementById('shuffleChk').onchange=applyFilter;
 document.getElementById('flagBtn').onclick=toggleFlag;
 document.getElementById('reviewBtn').onclick=toggleReview;
 document.getElementById('exportBtn').onclick=exportFlaggedPDF;
+document.getElementById('exportResultsBtn').onclick=exportPracticeResults; // new event
 document.getElementById('tabPractice').onclick=()=>setMode('practice');
 document.getElementById('tabMock').onclick=()=>setMode('mock');
 document.getElementById('startExamBtn').onclick=startMockExam;
@@ -1096,12 +1157,13 @@ fetch('questions.json').then(r=>r.json()).then(data=>{
         document.getElementById('submitBtn').classList.add('hidden');
         document.getElementById('reviewBtn').classList.add('hidden');
         document.getElementById('exportBtn').classList.add('hidden');
+        document.getElementById('exportResultsBtn').classList.add('hidden');
         document.getElementById('domainSel').add('hidden');
         document.getElementById('shuffleWrap').add('hidden');
         document.getElementById('scoreStat').add('hidden');
         document.getElementById('resetBtn').add('hidden');
         document.getElementById('answeredTxt').innerHTML='';
-        document.getElementById('tipText').innerHTML='Tip: press <b>A\\u2013D</b> to answer, <b>\\u2190/\\u2192</b> to move, <b>F</b> to flag. Answers are hidden until you finish.';
+        document.getElementById('tipText').innerHTML='Tip: press <b>A–D</b> to answer, <b>←/→</b> to move, <b>F</b> to flag. Answers are hidden until you finish.';
         buildPalette();
         renderMock();
       }
