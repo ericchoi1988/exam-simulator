@@ -155,8 +155,7 @@
       <input type="checkbox" id="shuffleChk" style="accent-color:#3b82f6"> Shuffle
     </label>
     <span class="stat" id="scoreStat">Score <b id="scoreTxt">0 / 0</b></span>
-    <!-- Button Added Here -->
-    <button id="exportResultsBtn" class="ctrl" title="Export practice results to CSV">Export Results</button>
+    <button id="exportResultsBtn" class="ctrl hidden" title="Export practice results to CSV">Export Results</button>
     <button id="resetBtn" class="ctrl" title="Reset progress for current set">Reset</button>
   </div>
   <div class="progress"><div id="progBar"></div></div>
@@ -166,7 +165,7 @@
   <!-- ===== PRACTICE / MOCK QUESTION VIEW ===== -->
   <div id="quizView">
     <div class="meta">
-      <span class="pill" id="domainPill"></span>
+      <span class="pill" id="domainPill">—</span>
       <div class="qnav">
         <button class="ctrl" id="reviewBtn" title="Show only flagged questions">★ Review (0)</button>
         <button class="ctrl" id="exportBtn" title="Export flagged questions to PDF">⬇ Export PDF</button>
@@ -231,8 +230,8 @@
   <div id="resultView" class="hidden">
     <div class="card">
       <div class="result-hero">
-        <div class="result-badge" id="resultBadge"></div>
-        <div class="result-score" id="resultScore"></div>
+        <div class="result-badge" id="resultBadge">—</div>
+        <div class="result-score" id="resultScore">—</div>
         <div class="result-sub" id="resultSub"></div>
       </div>
       <div class="dombars" id="dombars"></div>
@@ -284,6 +283,7 @@ function compressState(stateObj) {
   for (const id in stateObj) {
     const s = stateObj[id];
     if (s && s.chosen) {
+      // Compact status code: chosen letter + status ('t' for correct, 'f' for wrong, 'n' for unsubmitted)
       const status = s.submitted ? (s.correct ? 't' : 'f') : 'n';
       parts.push(id + ':' + s.chosen + status);
     }
@@ -704,7 +704,7 @@ function exportPracticeResults() {
     "Your Answer", "Correct Answer", "Result",
     "Option A", "Option B", "Option C", "Option D"
   ];
-  csvContent += headers.map(h => `"${h}"`).join(",") + "\\r\\n";
+  csvContent += headers.map(h => `"${h}"`).join(",") + "\r\n";
 
   // CSV Rows
   answeredIds.forEach(id => {
@@ -726,7 +726,7 @@ function exportPracticeResults() {
     ];
 
     const csvRow = row.map(cell => `"${(cell || '').replace(/"/g, '""')}"`).join(",");
-    csvContent += csvRow + "\\r\\n";
+    csvContent += csvRow + "\r\n";
   });
 
   // Create and trigger download
@@ -794,6 +794,7 @@ function startMockExam(){
   document.getElementById('submitBtn').classList.add('hidden');
   document.getElementById('reviewBtn').classList.add('hidden');
   document.getElementById('exportBtn').classList.add('hidden');
+  document.getElementById('exportResultsBtn').classList.add('hidden');
   document.getElementById('domainSel').classList.add('hidden');
   document.getElementById('shuffleWrap').classList.add('hidden');
   document.getElementById('scoreStat').classList.add('hidden');
@@ -996,7 +997,7 @@ function setMode(m){
     document.getElementById('submitBtn').classList.remove('hidden');
     document.getElementById('reviewBtn').classList.remove('hidden');
     document.getElementById('exportBtn').classList.remove('hidden');
-    document.getElementById('exportResultsBtn').classList.remove('hidden');
+    document.getElementById('exportResultsBtn').classList.remove('hidden'); // NEW LINE
     document.getElementById('domainSel').classList.remove('hidden');
     document.getElementById('shuffleWrap').classList.remove('hidden');
     document.getElementById('scoreStat').classList.remove('hidden');
@@ -1011,7 +1012,7 @@ function setMode(m){
     document.getElementById('submitBtn').classList.add('hidden');
     document.getElementById('reviewBtn').classList.add('hidden');
     document.getElementById('exportBtn').classList.add('hidden');
-    document.getElementById('exportResultsBtn').classList.add('hidden');
+    document.getElementById('exportResultsBtn').classList.add('hidden'); // NEW LINE
     document.getElementById('domainSel').classList.add('hidden');
     document.getElementById('shuffleWrap').classList.add('hidden');
     document.getElementById('scoreStat').classList.add('hidden');
@@ -1032,7 +1033,7 @@ document.getElementById('shuffleChk').onchange=applyFilter;
 document.getElementById('flagBtn').onclick=toggleFlag;
 document.getElementById('reviewBtn').onclick=toggleReview;
 document.getElementById('exportBtn').onclick=exportFlaggedPDF;
-document.getElementById('exportResultsBtn').onclick=exportPracticeResults; // new event
+document.getElementById('exportResultsBtn').onclick=exportPracticeResults; // NEW LINE
 document.getElementById('tabPractice').onclick=()=>setMode('practice');
 document.getElementById('tabMock').onclick=()=>setMode('mock');
 document.getElementById('startExamBtn').onclick=startMockExam;
@@ -1157,11 +1158,11 @@ fetch('questions.json').then(r=>r.json()).then(data=>{
         document.getElementById('submitBtn').classList.add('hidden');
         document.getElementById('reviewBtn').classList.add('hidden');
         document.getElementById('exportBtn').classList.add('hidden');
-        document.getElementById('exportResultsBtn').classList.add('hidden');
-        document.getElementById('domainSel').add('hidden');
-        document.getElementById('shuffleWrap').add('hidden');
-        document.getElementById('scoreStat').add('hidden');
-        document.getElementById('resetBtn').add('hidden');
+        document.getElementById('exportResultsBtn').classList.add('hidden'); // NEW LINE
+        document.getElementById('domainSel').classList.add('hidden'); // Fixed bug where .add was missing classList
+        document.getElementById('shuffleWrap').classList.add('hidden');
+        document.getElementById('scoreStat').classList.add('hidden');
+        document.getElementById('resetBtn').classList.add('hidden');
         document.getElementById('answeredTxt').innerHTML='';
         document.getElementById('tipText').innerHTML='Tip: press <b>A–D</b> to answer, <b>←/→</b> to move, <b>F</b> to flag. Answers are hidden until you finish.';
         buildPalette();
